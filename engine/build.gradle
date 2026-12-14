@@ -1,0 +1,82 @@
+apply from: gradle.ext.sharedModulesConstants
+apply plugin: 'com.android.application'
+
+// Private, never committed: keystore.properties (the key Viewarr and Previewarr are signed with; the engine only
+// answers apps signed with its own key, so it has to be the same one).
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    compileSdkVersion project.ext.compileSdkVersion
+    buildToolsVersion project.ext.buildToolsVersion
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        applicationId "io.github.petebutty.viewarr.tube"
+        minSdkVersion 21
+        targetSdkVersion project.ext.compileSdkVersion
+        versionCode 5
+        versionName "0.1.4"
+        multiDexEnabled = true
+
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    signingConfigs {
+        viewarr {
+            if (keystorePropertiesFile.exists()) {
+                storeFile = file(keystoreProperties['storeFile'])
+                storePassword = keystoreProperties['storePassword']
+                keyAlias = keystoreProperties['keyAlias']
+                keyPassword = keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        // (debug: the same, plus it answers adb's shell, for testing a method without Viewarr.)
+        debug {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.viewarr
+            }
+        }
+        release {
+            minifyEnabled false
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.viewarr
+            }
+        }
+    }
+
+    lintOptions {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    // The engine libraries come in SmartTube's three variants; this is its "stable" one.
+    flavorDimensions "default"
+
+    productFlavors {
+        ststable {}
+    }
+}
+
+dependencies {
+    implementation project(':sharedutils')
+    implementation project(':mediaserviceinterfaces')
+    implementation project(':youtubeapi')
+
+    implementation 'io.reactivex.rxjava2:rxandroid:' + rxAndroidVersion
+    implementation 'io.reactivex.rxjava2:rxjava:' + rxJavaVersion
+    implementation 'androidx.annotation:annotation:' + annotationXVersion
+    implementation 'androidx.tvprovider:tvprovider:' + leanbackXVersion
+}

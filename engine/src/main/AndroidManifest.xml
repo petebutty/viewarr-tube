@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="io.github.petebutty.viewarr.tube">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- No screens and no launcher icon: Viewarr and Previewarr show and play everything themselves. -->
+    <application
+        android:allowBackup="false"
+        android:label="Viewarr Tube"
+        android:supportsRtl="true">
+
+        <!-- Exported, but EngineProvider only answers apps signed with the same key as this one. -->
+        <provider
+            android:name=".EngineProvider"
+            android:authorities="io.github.petebutty.viewarr.tube"
+            android:exported="true" />
+    </application>
+</manifest>
