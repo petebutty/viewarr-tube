@@ -714,10 +714,15 @@ public class EngineProvider extends ContentProvider {
             }
             channels++;
             // The channel's old cards go; the new ones come in.
-            try (Cursor old = cr.query(TvContractCompat.PreviewPrograms.CONTENT_URI, new String[]{TvContractCompat.PreviewPrograms._ID},
-                    TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID + "=?", new String[]{String.valueOf(channelId)}, null)) {
+            // (Asked for without a "where": Android refuses one on its TV listings from an ordinary app ("Selection not
+            // allowed"), which stopped every row after the first being made, and any card at all. An app only ever sees
+            // its own cards there, so they're picked out by channel here.)
+            try (Cursor old = cr.query(TvContractCompat.PreviewPrograms.CONTENT_URI,
+                    new String[]{TvContractCompat.PreviewPrograms._ID, TvContractCompat.PreviewPrograms.COLUMN_CHANNEL_ID}, null, null, null)) {
                 while (old != null && old.moveToNext()) {
-                    cr.delete(TvContractCompat.buildPreviewProgramUri(old.getLong(0)), null, null);
+                    if (old.getLong(1) == channelId) {
+                        cr.delete(TvContractCompat.buildPreviewProgramUri(old.getLong(0)), null, null);
+                    }
                 }
             }
             int weight = TV_CARDS;
