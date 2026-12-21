@@ -231,6 +231,10 @@ public class EngineProvider extends ContentProvider {
             case "position":
                 media.updateHistoryPosition(arg, extras != null ? extras.getFloat("seconds", 0f) : 0f);
                 return new JSONObject().put("ok", true);
+            case "comments":
+                // A video's comments ([arg] = details' comments_key), or the next page or a comment's replies
+                // ([arg] = a "next" or "replies" key from an earlier answer).
+                return comments(service, arg);
             case "sponsor":
                 // Every kind SponsorBlock has (the library's default asks for sponsors only): the app picks what to skip.
                 return sponsor(media.getSponsorSegments(arg, SPONSOR_KINDS));
@@ -555,6 +559,38 @@ public class EngineProvider extends ContentProvider {
         return out;
     }
 
+    /** One page of comments: each one's author, picture, words, when, likes, and its replies' key; then the next page's key. */
+    private JSONObject comments(ServiceManager service, String key) throws JSONException {
+        JSONArray list = new JSONArray();
+        String next = null;
+        if (key != null && !key.isEmpty()) {
+            com.liskovsoft.mediaserviceinterfaces.data.CommentGroup group = null;
+            try {
+                group = service.getCommentsService().getCommentsObserve(key).blockingFirst(null);
+            } catch (RuntimeException e) {
+                // (Nothing there, or comments turned off for this video: an empty list.)
+            }
+            if (group != null) {
+                for (com.liskovsoft.mediaserviceinterfaces.data.CommentItem c : nonNull(group.getComments())) {
+                    if (c == null || c.isEmpty()) {
+                        continue;
+                    }
+                    list.put(new JSONObject()
+                            .put("id", c.getId())
+                            .put("author", c.getAuthorName())
+                            .put("picture", c.getAuthorPhoto())
+                            .put("text", c.getMessage())
+                            .put("published", c.getPublishedDate())
+                            .put("likes", c.getLikeCount())
+                            .put("reply_count", c.getReplyCount())
+                            .put("replies", c.getNestedCommentsKey()));
+                }
+                next = group.getNextCommentsKey();
+            }
+        }
+        return new JSONObject().put("comments", list).put("next", next);
+    }
+
     private JSONObject details(MediaItemMetadata meta) throws JSONException {
         if (meta == null) {
             throw new IllegalStateException("YouTube gave nothing for this video");
@@ -590,6 +626,7 @@ public class EngineProvider extends ContentProvider {
                 .put("duration_ms", meta.getDurationMs())
                 .put("watched", meta.getPercentWatched())
                 .put("chapters", chapters)
+                .put("comments_key", meta.getCommentsKey())
                 .put("suggestions", suggestions);
         MediaItem next = meta.getNextVideo();
         if (next != null) {
