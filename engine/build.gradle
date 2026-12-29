@@ -22,8 +22,8 @@ android {
         applicationId "io.github.petebutty.viewarr.tube"
         minSdkVersion 21
         targetSdkVersion project.ext.compileSdkVersion
-        versionCode 12
-        versionName "0.1.11"
+        versionCode 13
+        versionName "0.1.12"
         multiDexEnabled = true
 
         ndk {
